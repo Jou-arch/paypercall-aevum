@@ -43,12 +43,25 @@ contract PayPerCallGateway is ReentrancyGuard {
     mapping(bytes32 => bool) public processedRequests;
     mapping(bytes32 => EscrowPayment) public escrows;
 
-    event EndpointRegistered(uint256 indexed endpointId, address indexed provider, uint256 pricePerCall, string metadataURI);
+    event EndpointRegistered(
+        uint256 indexed endpointId, address indexed provider, uint256 pricePerCall, string metadataURI
+    );
     event EndpointUpdated(uint256 indexed endpointId, uint256 newPrice, bool active);
-    event AgentSessionGranted(address indexed owner, address indexed agent, uint256 budgetCap, uint256 maxPerCall, uint256 expiresAt);
+    event AgentSessionGranted(
+        address indexed owner, address indexed agent, uint256 budgetCap, uint256 maxPerCall, uint256 expiresAt
+    );
     event AgentSessionRevoked(address indexed owner, address indexed agent);
-    event CallPaid(bytes32 indexed requestId, uint256 indexed endpointId, address indexed payer, address executor, uint256 amount, bool isAgent);
-    event EscrowLocked(bytes32 indexed requestId, uint256 indexed endpointId, address indexed payer, uint256 amount, uint256 deadline);
+    event CallPaid(
+        bytes32 indexed requestId,
+        uint256 indexed endpointId,
+        address indexed payer,
+        address executor,
+        uint256 amount,
+        bool isAgent
+    );
+    event EscrowLocked(
+        bytes32 indexed requestId, uint256 indexed endpointId, address indexed payer, uint256 amount, uint256 deadline
+    );
     event EscrowReleased(bytes32 indexed requestId, address indexed provider, uint256 amount);
     event EscrowRefunded(bytes32 indexed requestId, address indexed payer, uint256 amount);
 
@@ -74,12 +87,8 @@ contract PayPerCallGateway is ReentrancyGuard {
     function registerEndpoint(uint256 pricePerCall, string calldata metadataURI) external returns (uint256 endpointId) {
         if (pricePerCall == 0) revert InvalidAmount();
         endpointId = nextEndpointId++;
-        endpoints[endpointId] = Endpoint({
-            provider: msg.sender,
-            pricePerCall: pricePerCall,
-            active: true,
-            metadataURI: metadataURI
-        });
+        endpoints[endpointId] =
+            Endpoint({provider: msg.sender, pricePerCall: pricePerCall, active: true, metadataURI: metadataURI});
         emit EndpointRegistered(endpointId, msg.sender, pricePerCall, metadataURI);
     }
 
@@ -92,12 +101,7 @@ contract PayPerCallGateway is ReentrancyGuard {
         emit EndpointUpdated(endpointId, newPrice, active);
     }
 
-    function grantAgentSession(
-        address agent,
-        uint256 budgetCap,
-        uint256 maxPerCall,
-        uint256 durationSeconds
-    ) external {
+    function grantAgentSession(address agent, uint256 budgetCap, uint256 maxPerCall, uint256 durationSeconds) external {
         if (agent == address(0)) revert InvalidAddress();
         if (budgetCap == 0 || maxPerCall == 0 || durationSeconds == 0) revert InvalidAmount();
         uint256 expiresAt = block.timestamp + durationSeconds;
@@ -126,11 +130,7 @@ contract PayPerCallGateway is ReentrancyGuard {
         emit CallPaid(requestId, endpointId, msg.sender, msg.sender, ep.pricePerCall, false);
     }
 
-    function payViaAgentSession(
-        bytes32 requestId,
-        uint256 endpointId,
-        address sessionOwner
-    ) external nonReentrant {
+    function payViaAgentSession(bytes32 requestId, uint256 endpointId, address sessionOwner) external nonReentrant {
         if (processedRequests[requestId]) revert RequestAlreadyProcessed();
         Endpoint memory ep = endpoints[endpointId];
         if (!ep.active) revert EndpointNotActive();
@@ -141,11 +141,7 @@ contract PayPerCallGateway is ReentrancyGuard {
         emit CallPaid(requestId, endpointId, sessionOwner, msg.sender, ep.pricePerCall, true);
     }
 
-    function lockEscrowViaAgent(
-        bytes32 requestId,
-        uint256 endpointId,
-        address sessionOwner
-    ) external nonReentrant {
+    function lockEscrowViaAgent(bytes32 requestId, uint256 endpointId, address sessionOwner) external nonReentrant {
         if (processedRequests[requestId]) revert RequestAlreadyProcessed();
         Endpoint memory ep = endpoints[endpointId];
         if (!ep.active) revert EndpointNotActive();

@@ -18,7 +18,14 @@ contract MockTUSD8 is ERC20 {
 }
 
 contract PayPerCallGatewayTest is Test {
-    event CallPaid(bytes32 indexed requestId, uint256 indexed endpointId, address indexed payer, address executor, uint256 amount, bool isAgent);
+    event CallPaid(
+        bytes32 indexed requestId,
+        uint256 indexed endpointId,
+        address indexed payer,
+        address executor,
+        uint256 amount,
+        bool isAgent
+    );
     event EscrowReleased(bytes32 indexed requestId, address indexed provider, uint256 amount);
     event EscrowRefunded(bytes32 indexed requestId, address indexed payer, uint256 amount);
 
